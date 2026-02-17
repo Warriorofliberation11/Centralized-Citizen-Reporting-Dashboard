@@ -357,7 +357,11 @@
             ></i>
             Submitted Complaints
           </h2>
-          {% if complaints %}
+          <!-- Pending Issues Table -->
+          <h3 style="margin-top: 30px; color: #f39c12;">
+            <i class="fas fa-exclamation-triangle"></i> Pending Issues (High Priority First)
+          </h3>
+          {% if pending_complaints %}
           <table>
             <thead>
               <tr>
@@ -367,12 +371,11 @@
                 <th>Category</th>
                 <th>Location</th>
                 <th>Priority</th>
-                <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
-              {% for c in complaints %}
+              {% for c in pending_complaints %}
               <tr id="row-{{ c.id }}">
                 <td>#{{ c.id }}</td>
                 <td>
@@ -385,7 +388,6 @@
                   {% endif %}
                 </td>
                 <td>{{ c.text }}</td> 
-
                 <td>{{ c.category }}</td>
                 <td>
                     {% if c.latitude and c.longitude %}
@@ -398,11 +400,7 @@
                 </td>
                 <td class="{{ c.priority|lower }}">{{ c.priority }}</td>
                 <td>
-                  <span class="badge {{ c.status|lower }}">{{ c.status }}</span>
-                </td>
-                <td>
                   <div style="display: flex; gap: 5px;">
-                      {% if c.status == 'Pending' %}
                       <button
                         type="button"
                         class="btn-sm"
@@ -411,11 +409,6 @@
                       >
                         <i class="fas fa-check-circle"></i>
                       </button>
-                      {% else %}
-                      <span style="color: #2ecc71; font-weight: 600; padding: 8px 16px; display: inline-block;">
-                        <i class="fas fa-check" style="margin-right: 5px"></i>Done
-                      </span>
-                      {% endif %}
                       <button
                         type="button"
                         class="btn-sm"
@@ -432,7 +425,75 @@
             </tbody>
           </table>
           {% else %}
-          <p>No complaints submitted yet.</p>
+          <p>No pending complaints.</p>
+          {% endif %}
+
+          <hr style="margin: 40px 0; border: 0; border-top: 1px solid #ddd;">
+
+          <!-- Resolved Issues Table -->
+          <h3 style="color: #2ecc71;">
+            <i class="fas fa-check-double"></i> Resolved Issues
+          </h3>
+          {% if resolved_complaints %}
+          <table style="opacity: 0.8;">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Photo</th>
+                <th>Complaint</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>Priority</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in resolved_complaints %}
+              <tr id="row-{{ c.id }}">
+                <td>#{{ c.id }}</td>
+                <td>
+                  {% if c.image_path %}
+                  <a href="{{ url_for('static', filename=c.image_path) }}" target="_blank">
+                    <img src="{{ url_for('static', filename=c.image_path) }}" alt="Complaint Image" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
+                  </a>
+                  {% else %}
+                  <span style="color: #ccc; font-size: 0.8em;">No Image</span>
+                  {% endif %}
+                </td>
+                <td>{{ c.text }}</td> 
+                <td>{{ c.category }}</td>
+                <td>
+                    {% if c.latitude and c.longitude %}
+                    <button class="btn-sm" onclick="showMap({{ c.latitude }}, {{ c.longitude }}); return false;" title="View on Map">
+                        <i class="fas fa-map-marker-alt"></i> View
+                    </button>
+                    {% else %}
+                    <span style="color: #ccc; font-size: 0.8em;">N/A</span>
+                    {% endif %}
+                </td>
+                <td class="{{ c.priority|lower }}">{{ c.priority }}</td>
+                <td>
+                   <div style="display: flex; gap: 5px;">
+                      <span style="color: #2ecc71; font-weight: 600; padding: 8px 16px; display: inline-block;">
+                        <i class="fas fa-check" style="margin-right: 5px"></i>Done
+                      </span>
+                      <button
+                        type="button"
+                        class="btn-sm"
+                        style="background: linear-gradient(135deg, #e74c3c, #c0392b);"
+                        onclick="showDeleteModal({{ c.id }}); return false;"
+                        title="Delete"
+                      >
+                        <i class="fas fa-trash"></i>
+                      </button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <p>No resolved complaints.</p>
           {% endif %}
         </div>
       </main>

@@ -88,8 +88,14 @@ def determine_priority(text, category):
     high_priority_keywords = [
         "accident", "danger", "fire", "spark", "wire", "current", 
         "severe", "blocked", "heavy rain", "flood", "injury", "broken",
-        "open", "leak", "burst", "urgent", "emergency", "crash", "collapse"
+        "open", "leak", "burst", "urgent", "emergency", "crash", "collapse",
+        "stuck", "jam", "dead"
     ]
+    
+    if category == "Road Accident":
+        return "High"
+    if category == "Electricity":
+        return "High"
     
     if any(keyword in text_lower for keyword in high_priority_keywords):
         return "High"
@@ -109,12 +115,15 @@ def classify_image_with_clip(image_content):
         
         # Define prompts
         candidates = [
-            "a photo of a pothole or road crack",  # Roads
-            "a photo of garbage or trash pile",    # Waste
-            "a photo of a broken streetlight",     # Lights
-            "a photo of flooded street or water leak", # Water
-            "a photo of heavy traffic jam",        # Traffic
-            "a photo of a dirty unsanitary room",  # Sanitation
+            "a photo of a car accident or crash",  # Road Accident
+            "a photo of heavy traffic jam or congestion", # Traffic Jam
+            "a photo of a pothole or broken road", # Potholes
+            "a photo of garbage or trash pile",    # Garbage
+            "a photo of flooded street or water logging", # Water Logging
+            "a photo of a broken streetlight",     # Street Light
+            "a photo of electrical sparks or broken wire", # Electricity
+            "a photo of leaking water pipe",       # Water Supply
+            "a photo of a dirty unsanitary room",  # Sanitation (others)
             "a selfie or close up of a face",      # Others (Invalid)
             "a screenshot of a computer screen",   # Others (Invalid)
             "a random blurred image"               # Others (Invalid)
@@ -122,15 +131,18 @@ def classify_image_with_clip(image_content):
         
         # Map indices to Categories
         index_to_category = {
-            0: "Roads",
-            1: "Waste",
-            2: "Lights",
-            3: "Water",
-            4: "Traffic",
-            5: "Sanitation",
-            6: "Others", # Selfie
-            7: "Others", # Screen
-            8: "Others"  # Random
+            0: "Road Accident",
+            1: "Traffic Jam",
+            2: "Potholes",
+            3: "Garbage",
+            4: "Water Logging",
+            5: "Street Light",
+            6: "Electricity",
+            7: "Water Supply",
+            8: "Sanitation",
+            9: "Others", # Selfie
+            10: "Others", # Screen
+            11: "Others"  # Random
         }
 
         inputs = clip_processor(text=candidates, images=image, return_tensors="pt", padding=True)
@@ -274,9 +286,26 @@ def admin():
         return redirect(url_for('login'))
         
     with get_db_connection() as conn:
-        # Ensure image_path is selected
-        complaints = conn.execute('SELECT id, text, category, priority, status, image_path, latitude, longitude FROM complaints').fetchall()
-    return render_template('admin.html', complaints=complaints)
+        # Fetch all complaints
+        complaints_data = conn.execute('SELECT id, text, category, priority, status, image_path, latitude, longitude FROM complaints').fetchall()
+        
+    # Convert to list of dicts for manipulation
+    all_complaints = [dict(row) for row in complaints_data]
+    
+    # Priority Mapping for Sorting
+    priority_map = {"High": 1, "Medium": 2, "Low": 3}
+    
+    # Separation
+    pending_complaints = [c for c in all_complaints if c['status'] == 'Pending']
+    resolved_complaints = [c for c in all_complaints if c['status'] == 'Resolved']
+    
+    # Sorting Pending: Priority, then ID (Newest First)
+    pending_complaints.sort(key=lambda x: (priority_map.get(x['priority'], 2), -x['id']))
+    
+    # Sorting Resolved: ID (Newest First)
+    resolved_complaints.sort(key=lambda x: -x['id'])
+    
+    return render_template('admin.html', pending_complaints=pending_complaints, resolved_complaints=resolved_complaints)
 
 @app.route('/resolve/<int:id>', methods=['POST'])
 def resolve(id):
