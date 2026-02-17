@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartCivic AI - Admin Dashboard</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .container {
+        max-width: 1200px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin-top: 20px;
+      }
+
+      tbody tr {
+        animation: slideInLeft 0.5s ease-out;
+        animation-fill-mode: both;
+      }
+
+      tbody tr:nth-child(1) {
+        animation-delay: 0.1s;
+      }
+      tbody tr:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      tbody tr:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      tbody tr:nth-child(4) {
+        animation-delay: 0.4s;
+      }
+      tbody tr:nth-child(5) {
+        animation-delay: 0.5s;
+      }
+
+      @keyframes slideInLeft {
+        from {
+          opacity: 0;
+          transform: translateX(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      th,
+      td {
+        padding: 16px;
+        text-align: left;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      }
+
+      th {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85em;
+        letter-spacing: 0.5px;
+      }
+
+      td {
+        color: #2d3436;
+        transition: all 0.3s ease;
+      }
+
+      tbody tr:hover td {
+        background-color: rgba(102, 126, 234, 0.05);
+      }
+
+      .high {
+        color: #e74c3c;
+        font-weight: bold;
+        padding: 4px 12px;
+        background: rgba(231, 76, 60, 0.1);
+        border-left: 3px solid #e74c3c;
+        display: inline-block;
+        border-radius: 4px;
+      }
+
+      .medium {
+        color: #f39c12;
+        font-weight: bold;
+        padding: 4px 12px;
+        background: rgba(243, 156, 18, 0.1);
+        border-left: 3px solid #f39c12;
+        display: inline-block;
+        border-radius: 4px;
+      }
+
+      .btn-sm {
+        padding: 8px 16px;
+        font-size: 0.85em;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-weight: 600;
+      }
+
+      .btn-sm:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+      }
+
+      /* Modal Styles */
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+        animation: fadeIn 0.3s ease;
+      }
+
+      .modal.show {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal-content {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 450px;
+        width: 90%;
+        text-align: center;
+        animation: scaleIn 0.3s ease;
+        border: 1px solid rgba(102, 126, 234, 0.2);
+      }
+
+      .modal-icon {
+        font-size: 3em;
+        color: #667eea;
+        margin-bottom: 20px;
+        animation: bounce 0.6s ease;
+      }
+
+      .modal-title {
+        font-size: 1.8em;
+        color: #2d3436;
+        margin-bottom: 10px;
+        font-weight: 700;
+      }
+
+      .modal-message {
+        font-size: 1em;
+        color: #636e72;
+        margin-bottom: 30px;
+        line-height: 1.6;
+      }
+
+      .modal-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .modal-btn {
+        padding: 12px 28px;
+        font-size: 1em;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        flex: 1;
+        min-width: 140px;
+      }
+
+      .modal-btn-confirm {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+      }
+
+      .modal-btn-confirm:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      .modal-btn-cancel {
+        background: #ecf0f1;
+        color: #2d3436;
+      }
+
+      .modal-btn-cancel:hover {
+        background: #d5dbdb;
+        transform: translateY(-3px);
+      }
+
+      @keyframes scaleIn {
+        from {
+          opacity: 0;
+          transform: scale(0.9);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-icon">
+          <i class="fas fa-exclamation-circle"></i>
+        </div>
+        <div class="modal-title">Mark as Resolved?</div>
+        <div class="modal-message">
+          Are you sure you want to mark this complaint as resolved? This action
+          cannot be undone.
+        </div>
+        <div class="modal-buttons">
+          <button
+            class="modal-btn modal-btn-cancel"
+            onclick="closeConfirmModal()"
+          >
+            <i class="fas fa-times"></i> Cancel
+          </button>
+          <button
+            class="modal-btn modal-btn-confirm"
+            onclick="confirmResolve()"
+          >
+            <i class="fas fa-check"></i> Yes, Resolve
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <header>
+        <h1
+          style="
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+          "
+        >
+          <i
+            class="fas fa-chart-bar"
+            style="margin-right: 10px; color: #667eea"
+          ></i>
+          Admin Dashboard
+        </h1>
+        <div
+          style="
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+          "
+        >
+          <a href="/" class="btn secondary" style="margin: 0">
+            <i class="fas fa-home"></i> Home
+          </a>
+          <a href="/dashboard" class="btn secondary" style="margin: 0">
+            <i class="fas fa-chart-line"></i> Dashboard
+          </a>
+        </div>
+      </header>
+
+      <main>
+        <div class="card">
+          <h2
+            style="
+              background: linear-gradient(135deg, #f093fb, #f5576c);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+            "
+          >
+            <i
+              class="fas fa-list-check"
+              style="margin-right: 10px; color: #f093fb"
+            ></i>
+            Submitted Complaints
+          </h2>
+          {% if complaints %}
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Complaint</th>
+                <th>Category</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in complaints %}
+              <tr id="row-{{ c.id }}">
+                <td>#{{ c.id }}</td>
+                <td>{{ c.text }}</td>
+                <td>{{ c.category }}</td>
+                <td class="{{ c.priority|lower }}">{{ c.priority }}</td>
+                <td>
+                  <span class="badge {{ c.status|lower }}">{{ c.status }}</span>
+                </td>
+                <td>
+                  {% if c.status == 'Pending' %}
+                  <button
+                    type="button"
+                    class="btn-sm"
+                    onclick="showConfirmModal({{ c.id }}); return false;"
+                  >
+                    <i class="fas fa-check-circle"></i> Mark Resolved
+                  </button>
+                  {% else %}
+                  <span style="color: #2ecc71; font-weight: 600">
+                    <i class="fas fa-check" style="margin-right: 5px"></i>Done
+                  </span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <p>No complaints submitted yet.</p>
+          {% endif %}
+        </div>
+      </main>
+    </div>
+
+    <script>
+      let currentComplaintId = null;
+
+      function showConfirmModal(id) {
+        currentComplaintId = id;
+        document.getElementById("confirmModal").classList.add("show");
+      }
+
+      function closeConfirmModal() {
+        document.getElementById("confirmModal").classList.remove("show");
+        currentComplaintId = null;
+      }
+
+      async function confirmResolve() {
+        if (!currentComplaintId) return;
+
+        const id = currentComplaintId;
+        closeConfirmModal();
+
+        try {
+          console.log("Sending POST request to /resolve/" + id);
+          const response = await fetch("/resolve/" + id, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+
+          console.log("Response status:", response.status);
+          const data = await response.json();
+          console.log("Response data:", data);
+
+          if (data.success) {
+            console.log("Success! Updating UI for complaint", id);
+            const row = document.getElementById("row-" + id);
+            console.log("Found row:", row);
+
+            if (row) {
+              const badge = row.querySelector(".badge");
+              if (badge) {
+                badge.textContent = "Resolved";
+                badge.className = "badge resolved";
+                console.log("Badge updated");
+              }
+
+              const actionCell = row.querySelector("td:last-child");
+              if (actionCell) {
+                actionCell.innerHTML =
+                  '<span style="color: #2ecc71; font-weight: 600"><i class="fas fa-check" style="margin-right: 5px;"></i>Done</span>';
+                console.log("Action cell updated");
+              }
+            }
+            showSuccessNotification();
+          } else {
+            console.error("Error in response:", data.error);
+            showErrorNotification(
+              "Error resolving complaint: " + (data.error || "Unknown error"),
+            );
+          }
+        } catch (error) {
+          console.error("Fetch error:", error);
+          showErrorNotification("Error: " + error.message);
+        }
+      }
+
+      function showSuccessNotification() {
+        const notification = document.createElement("div");
+        notification.style.cssText = `
+          position: fixed;
+          top: 30px;
+          right: 30px;
+          background: linear-gradient(135deg, #2ecc71, #27ae60);
+          color: white;
+          padding: 20px 30px;
+          border-radius: 10px;
+          box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3);
+          font-weight: 600;
+          z-index: 2000;
+          animation: slideIn 0.4s ease;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        `;
+        notification.innerHTML =
+          '<i class="fas fa-check-circle"></i> Complaint marked as resolved!';
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+          notification.style.animation = "fadeOut 0.4s ease";
+          setTimeout(() => notification.remove(), 400);
+        }, 3000);
+      }
+
+      function showErrorNotification(message) {
+        const notification = document.createElement("div");
+        notification.style.cssText = `
+          position: fixed;
+          top: 30px;
+          right: 30px;
+          background: linear-gradient(135deg, #e74c3c, #c0392b);
+          color: white;
+          padding: 20px 30px;
+          border-radius: 10px;
+          box-shadow: 0 10px 30px rgba(231, 76, 60, 0.3);
+          font-weight: 600;
+          z-index: 2000;
+          animation: slideIn 0.4s ease;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        `;
+        notification.innerHTML =
+          '<i class="fas fa-exclamation-circle"></i> ' + message;
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+          notification.style.animation = "fadeOut 0.4s ease";
+          setTimeout(() => notification.remove(), 400);
+        }, 4000);
+      }
+
+      // Close modal when clicking outside of it
+      window.onclick = function (event) {
+        const modal = document.getElementById("confirmModal");
+        if (event.target === modal) {
+          closeConfirmModal();
+        }
+      };
+    </script>
+  </body>
+</html>

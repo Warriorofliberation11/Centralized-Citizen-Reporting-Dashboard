@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartCivic AI - Complaints Dashboard</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .dashboard-container {
+        max-width: 1400px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        backdrop-filter: blur(10px);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .stat-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+      }
+
+      .stat-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 48px 0 rgba(31, 38, 135, 0.3);
+      }
+
+      .stat-card.pending::before {
+        background: linear-gradient(90deg, #f39c12, #e67e22);
+      }
+
+      .stat-card.resolved::before {
+        background: linear-gradient(90deg, #2ecc71, #27ae60);
+      }
+
+      .stat-card.total::before {
+        background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+      }
+
+      .stat-number {
+        font-size: 3.5em;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 15px 0;
+        font-family: "Poppins", sans-serif;
+      }
+
+      .stat-card.pending .stat-number {
+        background: linear-gradient(135deg, #f39c12, #e67e22);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .stat-card.resolved .stat-number {
+        background: linear-gradient(135deg, #2ecc71, #27ae60);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .stat-card.total .stat-number {
+        background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .stat-label {
+        font-size: 1em;
+        color: #636e72;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .stat-icon {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        opacity: 0.8;
+      }
+
+      .stat-card.pending .stat-icon {
+        color: #f39c12;
+      }
+
+      .stat-card.resolved .stat-icon {
+        color: #2ecc71;
+      }
+
+      .stat-card.total .stat-icon {
+        color: #00d2ff;
+      }
+
+      .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .chart-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        backdrop-filter: blur(10px);
+        animation: fadeInUp 0.7s ease-out;
+      }
+
+      .chart-title {
+        font-size: 1.3em;
+        font-weight: 700;
+        margin-bottom: 20px;
+        color: #2d3436;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .category-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      .category-item {
+        padding: 12px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        animation: slideInLeft 0.5s ease-out;
+        animation-fill-mode: both;
+      }
+
+      .category-item:nth-child(1) {
+        animation-delay: 0.1s;
+      }
+      .category-item:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .category-item:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      .category-item:nth-child(4) {
+        animation-delay: 0.4s;
+      }
+      .category-item:nth-child(5) {
+        animation-delay: 0.5s;
+      }
+
+      .category-item:last-child {
+        border-bottom: none;
+      }
+
+      .category-name {
+        font-weight: 600;
+        color: #2d3436;
+      }
+
+      .category-count {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-weight: 700;
+        font-size: 1.1em;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: rgba(102, 126, 234, 0.1);
+        border-radius: 4px;
+        margin: 8px 0;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        border-radius: 4px;
+        transition: width 0.6s ease-out;
+        animation: slideIn 0.8s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          width: 0;
+        }
+      }
+
+      .recent-complaints {
+        margin-top: 30px;
+      }
+
+      .complaint-item {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+        border-left: 4px solid #667eea;
+        box-shadow: 0 4px 12px rgba(31, 38, 135, 0.1);
+        transition: all 0.3s ease;
+        animation: slideInLeft 0.5s ease-out;
+        animation-fill-mode: both;
+      }
+
+      .complaint-item:nth-child(1) {
+        animation-delay: 0.1s;
+      }
+      .complaint-item:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .complaint-item:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      .complaint-item:nth-child(4) {
+        animation-delay: 0.4s;
+      }
+      .complaint-item:nth-child(5) {
+        animation-delay: 0.5s;
+      }
+
+      .complaint-item:hover {
+        transform: translateX(8px);
+        box-shadow: 0 8px 24px rgba(31, 38, 135, 0.2);
+      }
+
+      .complaint-item.pending {
+        border-left-color: #f39c12;
+      }
+
+      .complaint-item.resolved {
+        border-left-color: #2ecc71;
+      }
+
+      .complaint-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 8px;
+      }
+
+      .complaint-id {
+        font-weight: 700;
+        color: #667eea;
+      }
+
+      .complaint-category {
+        background: linear-gradient(
+          135deg,
+          rgba(102, 126, 234, 0.1),
+          rgba(118, 75, 162, 0.1)
+        );
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 0.85em;
+        font-weight: 600;
+        color: #667eea;
+      }
+
+      .complaint-text {
+        color: #555;
+        margin: 8px 0;
+        font-size: 0.95em;
+        line-height: 1.5;
+      }
+
+      .complaint-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        font-size: 0.9em;
+      }
+
+      .complaint-priority {
+        font-weight: 700;
+      }
+
+      .complaint-priority.high {
+        color: #e74c3c;
+      }
+
+      .complaint-priority.medium {
+        color: #f39c12;
+      }
+
+      .complaint-status {
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.85em;
+      }
+
+      .complaint-status.pending {
+        background: rgba(243, 156, 18, 0.1);
+        color: #f39c12;
+      }
+
+      .complaint-status.resolved {
+        background: rgba(46, 204, 113, 0.1);
+        color: #2ecc71;
+      }
+
+      .controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .filter-btn {
+        padding: 10px 20px;
+        border: 2px solid #667eea;
+        background: white;
+        color: #667eea;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+      }
+
+      .filter-btn:hover,
+      .filter-btn.active {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        transform: translateY(-2px);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container dashboard-container">
+      <header>
+        <h1
+          style="
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+          "
+        >
+          <i
+            class="fas fa-chart-line"
+            style="margin-right: 10px; color: #667eea"
+          ></i>
+          Complaints Dashboard
+        </h1>
+        <p>Real-time insights into citizen grievances</p>
+      </header>
+
+      <main>
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+          <div class="stat-card total">
+            <div class="stat-icon"><i class="fas fa-chart-pie"></i></div>
+            <div class="stat-label">Total Complaints</div>
+            <div class="stat-number" id="totalCount">0</div>
+          </div>
+          <div class="stat-card pending">
+            <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+            <div class="stat-label">Pending</div>
+            <div class="stat-number" id="pendingCount">0</div>
+          </div>
+          <div class="stat-card resolved">
+            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-label">Resolved</div>
+            <div class="stat-number" id="resolvedCount">0</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+          <!-- Categories Chart -->
+          <div class="chart-card">
+            <div class="chart-title">
+              <i
+                class="fas fa-tags"
+                style="margin-right: 8px; color: #667eea"
+              ></i>
+              Complaints by Category
+            </div>
+            <ul class="category-list" id="categoriesList">
+              <li class="category-item" style="text-align: center; color: #999">
+                Loading categories...
+              </li>
+            </ul>
+          </div>
+
+          <!-- Priorities Chart -->
+          <div class="chart-card">
+            <div class="chart-title">
+              <i
+                class="fas fa-exclamation-triangle"
+                style="margin-right: 8px; color: #f39c12"
+              ></i>
+              Complaints by Priority
+            </div>
+            <div id="prioritiesChart">
+              <div style="text-align: center; color: #999">
+                Loading priorities...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Complaints -->
+        <div class="card">
+          <h2
+            style="
+              background: linear-gradient(135deg, #f093fb, #f5576c);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+            "
+          >
+            <i
+              class="fas fa-clock"
+              style="margin-right: 8px; color: #f093fb"
+            ></i>
+            Recent Complaints
+          </h2>
+
+          <div class="controls">
+            <button class="filter-btn active" onclick="filterComplaints('all')">
+              <i class="fas fa-list" style="margin-right: 5px"></i> All
+            </button>
+            <button class="filter-btn" onclick="filterComplaints('pending')">
+              <i class="fas fa-hourglass-half" style="margin-right: 5px"></i>
+              Pending
+            </button>
+            <button class="filter-btn" onclick="filterComplaints('resolved')">
+              <i class="fas fa-check-circle" style="margin-right: 5px"></i>
+              Resolved
+            </button>
+          </div>
+
+          <div id="complaintsContainer">
+            <p style="text-align: center; color: #999">
+              No complaints yet. Start by submitting one!
+            </p>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <div class="card" style="text-align: center; margin-top: 30px">
+          <a
+            href="/"
+            class="btn secondary"
+            style="display: inline-block; margin: 10px"
+          >
+            <i class="fas fa-home"></i> Home
+          </a>
+          <a
+            href="/admin"
+            class="btn secondary"
+            style="display: inline-block; margin: 10px"
+          >
+            <i class="fas fa-user-shield"></i> Admin Panel
+          </a>
+        </div>
+      </main>
+
+      <footer>
+        <p>
+          SmartCivic AI © 2026 - Making cities smarter, one complaint at a time
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      let allComplaints = [];
+      let currentFilter = "all";
+
+      async function loadStats() {
+        try {
+          const response = await fetch("/stats");
+          const data = await response.json();
+
+          // Update stat cards
+          document.getElementById("totalCount").textContent = data.total;
+          document.getElementById("pendingCount").textContent = data.pending;
+          document.getElementById("resolvedCount").textContent = data.resolved;
+
+          // Store complaints for filtering
+          allComplaints = data.recent;
+
+          // Update categories
+          updateCategories(data.categories, data.total);
+
+          // Update priorities
+          updatePriorities(data.priorities);
+
+          // Display complaints
+          displayComplaints(allComplaints);
+        } catch (error) {
+          console.error("Error loading stats:", error);
+          document.getElementById("complaintsContainer").innerHTML =
+            '<p style="text-align: center; color: #e74c3c;">Error loading complaints</p>';
+        }
+      }
+
+      function updateCategories(categories, total) {
+        const list = document.getElementById("categoriesList");
+
+        if (Object.keys(categories).length === 0) {
+          list.innerHTML =
+            '<li class="category-item" style="text-align: center; color: #999;">No complaints yet</li>';
+          return;
+        }
+
+        list.innerHTML = Object.entries(categories)
+          .sort((a, b) => b[1] - a[1])
+          .map(([category, count], index) => {
+            const percentage = ((count / total) * 100).toFixed(0);
+            return `
+                        <li class="category-item" style="animation-delay: ${0.1 + index * 0.1}s;">
+                            <span class="category-name">${category}</span>
+                            <span class="category-count">${count}</span>
+                        </li>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%; animation-delay: ${0.1 + index * 0.1}s;"></div>
+                        </div>
+                    `;
+          })
+          .join("");
+      }
+
+      function updatePriorities(priorities) {
+        const container = document.getElementById("prioritiesChart");
+        const total = Object.values(priorities).reduce((a, b) => a + b, 0);
+
+        let html = "";
+        Object.entries(priorities).forEach(([priority, count], index) => {
+          const percentage = total > 0 ? ((count / total) * 100).toFixed(0) : 0;
+          const color = priority === "High" ? "#e74c3c" : "#f39c12";
+          html += `
+                    <div style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span style="font-weight: 600; color: #2d3436;">${priority} Priority</span>
+                            <span style="color: ${color}; font-weight: 700; font-size: 1.1em;">${count}</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%; background: linear-gradient(90deg, ${color}, ${priority === "High" ? "#c0392b" : "#d68910"}); animation-delay: ${0.1 + index * 0.2}s;"></div>
+                        </div>
+                    </div>
+                `;
+        });
+        container.innerHTML =
+          html ||
+          '<p style="text-align: center; color: #999;">No data available</p>';
+      }
+
+      function displayComplaints(complaints) {
+        const container = document.getElementById("complaintsContainer");
+
+        const filtered = complaints.filter((c) => {
+          if (currentFilter === "all") return true;
+          return c.status.toLowerCase() === currentFilter;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<p style="text-align: center; color: #999;">No ${currentFilter !== "all" ? currentFilter : ""} complaints</p>`;
+          return;
+        }
+
+        container.innerHTML = filtered
+          .map(
+            (complaint, index) => `
+                <div class="complaint-item ${complaint.status.toLowerCase()}" style="animation-delay: ${0.1 + index * 0.1}s;">
+                    <div class="complaint-header">
+                        <span class="complaint-id">Complaint #${complaint.id}</span>
+                        <span class="complaint-category">${complaint.category}</span>
+                    </div>
+                    <div class="complaint-text">"${complaint.text.substring(0, 150)}${complaint.text.length > 150 ? "..." : ""}"</div>
+                    <div class="complaint-footer">
+                        <span class="complaint-priority ${complaint.priority.toLowerCase()}">
+                            ${complaint.priority === "High" ? "🔴" : "🟡"} ${complaint.priority} Priority
+                        </span>
+                        <span class="complaint-status ${complaint.status.toLowerCase()}">
+                            ${complaint.status === "Pending" ? "⏳" : "✅"} ${complaint.status}
+                        </span>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      function filterComplaints(filter) {
+        currentFilter = filter;
+
+        // Update active button
+        document.querySelectorAll(".filter-btn").forEach((btn) => {
+          btn.classList.remove("active");
+        });
+        event.target.closest(".filter-btn").classList.add("active");
+
+        displayComplaints(allComplaints);
+      }
+
+      // Auto-refresh every 5 seconds
+      loadStats();
+      setInterval(loadStats, 5000);
+    </script>
+  </body>
+</html>

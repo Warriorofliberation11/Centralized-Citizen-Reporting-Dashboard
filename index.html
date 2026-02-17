@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartCivic AI - Citizen Grievance Platform</title>
+    <link rel="stylesheet" href="static/style.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-icon" style="margin-bottom: 15px; animation: bounce 2s infinite">
+                <i class="fas fa-city" style="
+              font-size: 3.5em;
+              background: linear-gradient(135deg, #00d2ff, #764ba2);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+            "></i>
+            </div>
+            <h1>CivicSense AI</h1>
+            <p>Intelligent Citizen Grievance Platform</p>
+        </header>
+
+        <main>
+            <div class="card" id="formCard">
+                <h2 style="
+              background: linear-gradient(135deg, #667eea, #764ba2);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+            ">
+                    <i class="fas fa-bullhorn" style="margin-right: 10px; color: #667eea"></i>
+                    Report an Issue
+                </h2>
+                <div class="form-group">
+                    <label for="complaintText">📝 Describe the issue in detail:</label>
+                    <textarea id="complaintText" rows="5" style="font-size: 1.05em"
+                        placeholder="E.g., Large pothole on Main Street causing traffic..."></textarea>
+                </div>
+                <button id="analyzeBtn" class="btn primary" style="position: relative">
+                    <i class="fas fa-magic"></i> Analyze & Submit
+                </button>
+                <div id="loadingSpinner" class="spinner hidden"></div>
+            </div>
+
+            <div id="resultArea" class="card hidden">
+                <h2 style="
+              background: linear-gradient(135deg, #f093fb, #f5576c);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+            ">
+                    <i class="fas fa-clipboard-check" style="margin-right: 10px; color: #f093fb"></i>
+                    Analysis Result
+                </h2>
+                <div style="
+              margin: 20px 0;
+              padding: 20px;
+              background: linear-gradient(
+                135deg,
+                rgba(240, 147, 251, 0.1),
+                rgba(245, 87, 108, 0.1)
+              );
+              border-radius: 12px;
+            ">
+                    <p style="margin: 12px 0; font-weight: 600">
+                        🏷️ <strong>Category:</strong>
+                        <span id="categoryResult" style="
+                  font-size: 1.2em;
+                  background: linear-gradient(135deg, #667eea, #764ba2);
+                  -webkit-background-clip: text;
+                  -webkit-text-fill-color: transparent;
+                  background-clip: text;
+                "></span>
+                    </p>
+                    <p style="margin: 12px 0; font-weight: 600">
+                        ⚡ <strong>Priority:</strong>
+                        <span id="priorityResult" style="font-size: 1.2em"></span>
+                    </p>
+                </div>
+                <div class="actions">
+                    <button id="confirmBtn" class="btn success">
+                        <i class="fas fa-check"></i> Confirm & Submit
+                    </button>
+                    <button id="cancelBtn" class="btn secondary">Cancel</button>
+                </div>
+            </div>
+
+            <div id="successMessage" class="card hidden" style="text-align: center">
+                <div style="
+              background: linear-gradient(135deg, #2ecc71, #27ae60);
+              font-size: 3em;
+              margin-bottom: 20px;
+              border-radius: 50%;
+              width: 80px;
+              height: 80px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin-left: auto;
+              margin-right: auto;
+              animation: scaleIn 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+              color: white;
+            ">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 style="margin: 20px 0; color: #2ecc71; font-size: 1.8em">
+                    ✨ Complaint Registered!
+                </h3>
+                <p style="font-size: 1.1em; color: #555; margin: 15px 0">
+                    Thank you for being a responsible citizen.
+                </p>
+                <button id="newComplaintBtn" class="btn secondary" style="margin-top: 20px">
+                    <i class="fas fa-plus"></i> Submit Another
+                </button>
+            </div>
+        </main>
+
+        <footer>
+            <a href="/dashboard"><i class="fas fa-chart-line"></i> View Dashboard</a>
+            <span style="margin: 0 15px; opacity: 0.5">•</span>
+            <a href="/admin"><i class="fas fa-user-shield"></i> Admin Login</a>
+        </footer>
+    </div>
+
+    <script>
+        const analyzeBtn = document.getElementById("analyzeBtn");
+        const confirmBtn = document.getElementById("confirmBtn");
+        const cancelBtn = document.getElementById("cancelBtn");
+        const newComplaintBtn = document.getElementById("newComplaintBtn");
+        const resultArea = document.getElementById("resultArea");
+        const successMessage = document.getElementById("successMessage");
+        const complaintText = document.getElementById("complaintText");
+        const loadingSpinner = document.getElementById("loadingSpinner");
+        const formCard = document.getElementById("formCard");
+
+        let currentAnalysis = {};
+
+        // Add input animation feedback
+        complaintText.addEventListener("focus", function () {
+            formCard.style.boxShadow = "0 16px 48px 0 rgba(31, 38, 135, 0.5)";
+        });
+
+        complaintText.addEventListener("blur", function () {
+            formCard.style.boxShadow = "0 8px 32px 0 rgba(31, 38, 135, 0.4)";
+        });
+
+        analyzeBtn.addEventListener("click", async () => {
+            const text = complaintText.value.trim();
+            if (!text) {
+                alert("Please enter a complaint description.");
+                complaintText.style.animation = "shake 0.4s ease-in-out";
+                setTimeout(() => {
+                    complaintText.style.animation = "";
+                }, 400);
+                return;
+            }
+
+            // UI State: Loading
+            analyzeBtn.classList.add("hidden");
+            loadingSpinner.classList.remove("hidden");
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: text }),
+                });
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                currentAnalysis = {
+                    text: text,
+                    category: data.category,
+                    priority: data.priority,
+                };
+
+                document.getElementById("categoryResult").textContent = data.category;
+                const priorityEl = document.getElementById("priorityResult");
+                priorityEl.textContent = data.priority;
+
+                // Reset classes
+                priorityEl.className = "";
+                if (data.priority === "High")
+                    priorityEl.classList.add("priority-high");
+                if (data.priority === "Medium")
+                    priorityEl.classList.add("priority-medium");
+
+                // Show Result
+                formCard.classList.add("hidden");
+                resultArea.classList.remove("hidden");
+            } catch (error) {
+                alert("Error: " + error.message);
+                analyzeBtn.classList.remove("hidden"); // Show button again on error
+            } finally {
+                loadingSpinner.classList.add("hidden");
+            }
+        });
+
+        confirmBtn.addEventListener("click", async () => {
+            try {
+                const response = await fetch("/submit", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(currentAnalysis),
+                });
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                resultArea.classList.add("hidden");
+                successMessage.classList.remove("hidden");
+            } catch (error) {
+                alert("Error submitting complaint: " + error.message);
+            }
+        });
+
+        cancelBtn.addEventListener("click", () => {
+            resultArea.classList.add("hidden");
+            formCard.classList.remove("hidden");
+            analyzeBtn.classList.remove("hidden");
+        });
+
+        newComplaintBtn.addEventListener("click", () => {
+            successMessage.classList.add("hidden");
+            formCard.classList.remove("hidden");
+            complaintText.value = "";
+            analyzeBtn.classList.remove("hidden");
+        });
+    </script>
+</body>
+
+</html>
