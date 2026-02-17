@@ -14,7 +14,9 @@
     />
     <style>
       .dashboard-container {
-        max-width: 1400px;
+        max-width: 1200px;
+        margin-top: 40px;
+        margin-bottom: 40px;
       }
 
       .stats-grid {
@@ -26,13 +28,12 @@
 
       .stat-card {
         background: white;
-        border-radius: 16px;
+        border-radius: 8px;
         padding: 24px;
         text-align: center;
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        backdrop-filter: blur(10px);
-        transition: all 0.3s ease;
+        box-shadow: var(--card-shadow);
+        border: 1px solid var(--border-color);
+        transition: transform 0.2s ease;
         position: relative;
         overflow: hidden;
       }
@@ -44,82 +45,69 @@
         left: 0;
         right: 0;
         height: 4px;
-        background: linear-gradient(90deg, #667eea, #764ba2);
+        background: var(--primary-color);
       }
 
       .stat-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 16px 48px 0 rgba(31, 38, 135, 0.3);
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
       }
 
       .stat-card.pending::before {
-        background: linear-gradient(90deg, #f39c12, #e67e22);
+        background: var(--warning-color);
       }
 
       .stat-card.resolved::before {
-        background: linear-gradient(90deg, #2ecc71, #27ae60);
+        background: var(--success-color);
       }
 
       .stat-card.total::before {
-        background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+        background: var(--primary-color);
       }
 
       .stat-number {
-        font-size: 3.5em;
-        font-weight: 800;
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        margin: 15px 0;
-        font-family: "Poppins", sans-serif;
+        font-size: 3em;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin: 10px 0;
       }
 
       .stat-card.pending .stat-number {
-        background: linear-gradient(135deg, #f39c12, #e67e22);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--warning-color);
       }
 
       .stat-card.resolved .stat-number {
-        background: linear-gradient(135deg, #2ecc71, #27ae60);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--success-color);
       }
 
       .stat-card.total .stat-number {
-        background: linear-gradient(135deg, #00d2ff, #3a7bd5);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--primary-color);
       }
 
       .stat-label {
-        font-size: 1em;
-        color: #636e72;
+        font-size: 0.9em;
+        color: var(--text-light);
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
       }
 
       .stat-icon {
-        font-size: 2.5em;
-        margin-bottom: 10px;
+        font-size: 2em;
+        margin-bottom: 15px;
         opacity: 0.8;
       }
 
       .stat-card.pending .stat-icon {
-        color: #f39c12;
+        color: var(--warning-color);
       }
 
       .stat-card.resolved .stat-icon {
-        color: #2ecc71;
+        color: var(--success-color);
       }
 
       .stat-card.total .stat-icon {
-        color: #00d2ff;
+        color: var(--primary-color);
       }
 
       .charts-grid {
@@ -131,23 +119,19 @@
 
       .chart-card {
         background: white;
-        border-radius: 16px;
+        border-radius: 8px;
         padding: 24px;
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        backdrop-filter: blur(10px);
-        animation: fadeInUp 0.7s ease-out;
+        box-shadow: var(--card-shadow);
+        border: 1px solid var(--border-color);
       }
 
       .chart-title {
-        font-size: 1.3em;
+        font-size: 1.25em;
         font-weight: 700;
         margin-bottom: 20px;
-        color: #2d3436;
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--primary-color);
+        border-bottom: 2px solid var(--border-color);
+        padding-bottom: 10px;
       }
 
       .category-list {
@@ -192,10 +176,7 @@
       }
 
       .category-count {
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--primary-color);
         font-weight: 700;
         font-size: 1.1em;
       }
@@ -211,10 +192,9 @@
 
       .progress-fill {
         height: 100%;
-        background: linear-gradient(90deg, #667eea, #764ba2);
+        background: var(--primary-color);
         border-radius: 4px;
         transition: width 0.6s ease-out;
-        animation: slideIn 0.8s ease-out;
       }
 
       @keyframes slideIn {
@@ -347,42 +327,43 @@
       }
 
       .filter-btn {
-        padding: 10px 20px;
-        border: 2px solid #667eea;
+        padding: 8px 16px;
+        border: 1px solid var(--border-color);
         background: white;
-        color: #667eea;
-        border-radius: 12px;
+        color: var(--text-color);
+        border-radius: 4px;
         cursor: pointer;
-        font-weight: 600;
-        transition: all 0.3s ease;
+        font-weight: 500;
+        transition: all 0.2s ease;
       }
 
       .filter-btn:hover,
       .filter-btn.active {
-        background: linear-gradient(135deg, #667eea, #764ba2);
+        background: var(--primary-color);
         color: white;
-        transform: translateY(-2px);
+        border-color: var(--primary-color);
       }
     </style>
   </head>
   <body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <i class="fas fa-university"></i> CivicSense AI
+        </a>
+        <div class="navbar-nav">
+            <a href="/" class="nav-link">Home</a>
+            <a href="/dashboard" class="nav-link" style="background-color: rgba(255, 255, 255, 0.1); color: white;">Dashboard</a>
+            <a href="/admin" class="nav-link">Admin Login</a>
+        </div>
+    </nav>
+
     <div class="container dashboard-container">
-      <header>
-        <h1
-          style="
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-          "
-        >
-          <i
-            class="fas fa-chart-line"
-            style="margin-right: 10px; color: #667eea"
-          ></i>
+      <header style="text-align: center; margin-bottom: 40px; border-bottom: 2px solid #dee2e6; padding-bottom: 20px;">
+        <h1 style="margin-bottom: 0px; color: #003366;">
+          <i class="fas fa-chart-line" style="margin-right: 10px;"></i>
           Complaints Dashboard
         </h1>
-        <p>Real-time insights into citizen grievances</p>
+        <p style="color: #666; margin-top: 5px;">Real-time insights into citizen grievances</p>
       </header>
 
       <main>
@@ -391,32 +372,29 @@
           <div class="stat-card total">
             <div class="stat-icon"><i class="fas fa-chart-pie"></i></div>
             <div class="stat-label">Total Complaints</div>
-            <div class="stat-number" id="totalCount">0</div>
+            <div class="stat-number" id="totalCount" style="color: #003366;">0</div>
           </div>
           <div class="stat-card pending">
             <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
             <div class="stat-label">Pending</div>
-            <div class="stat-number" id="pendingCount">0</div>
+            <div class="stat-number" id="pendingCount" style="color: #ed6c02;">0</div>
           </div>
           <div class="stat-card resolved">
             <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
             <div class="stat-label">Resolved</div>
-            <div class="stat-number" id="resolvedCount">0</div>
+            <div class="stat-number" id="resolvedCount" style="color: #2e7d32;">0</div>
           </div>
         </div>
 
         <!-- Charts -->
-        <div class="charts-grid">
+        <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px;">
           <!-- Categories Chart -->
-          <div class="chart-card">
-            <div class="chart-title">
-              <i
-                class="fas fa-tags"
-                style="margin-right: 8px; color: #667eea"
-              ></i>
+          <div class="chart-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #dee2e6; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+            <div class="chart-title" style="margin-bottom: 15px; font-weight: 600; color: #003366;">
+              <i class="fas fa-tags" style="margin-right: 8px;"></i>
               Complaints by Category
             </div>
-            <ul class="category-list" id="categoriesList">
+            <ul class="category-list" id="categoriesList" style="list-style: none; padding: 0;">
               <li class="category-item" style="text-align: center; color: #999">
                 Loading categories...
               </li>
@@ -424,12 +402,9 @@
           </div>
 
           <!-- Priorities Chart -->
-          <div class="chart-card">
-            <div class="chart-title">
-              <i
-                class="fas fa-exclamation-triangle"
-                style="margin-right: 8px; color: #f39c12"
-              ></i>
+          <div class="chart-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #dee2e6; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+            <div class="chart-title" style="margin-bottom: 15px; font-weight: 600; color: #003366;">
+              <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
               Complaints by Priority
             </div>
             <div id="prioritiesChart">
@@ -442,31 +417,19 @@
 
         <!-- Recent Complaints -->
         <div class="card">
-          <h2
-            style="
-              background: linear-gradient(135deg, #f093fb, #f5576c);
-              -webkit-background-clip: text;
-              -webkit-text-fill-color: transparent;
-              background-clip: text;
-            "
-          >
-            <i
-              class="fas fa-clock"
-              style="margin-right: 8px; color: #f093fb"
-            ></i>
+          <h2>
+            <i class="fas fa-clock" style="margin-right: 8px;"></i>
             Recent Complaints
           </h2>
 
-          <div class="controls">
-            <button class="filter-btn active" onclick="filterComplaints('all')">
-              <i class="fas fa-list" style="margin-right: 5px"></i> All
+          <div class="controls" style="margin-bottom: 20px;">
+            <button class="btn secondary active" onclick="filterComplaints('all')" style="margin-right: 10px;">
+              All
             </button>
-            <button class="filter-btn" onclick="filterComplaints('pending')">
-              <i class="fas fa-hourglass-half" style="margin-right: 5px"></i>
+            <button class="btn secondary" onclick="filterComplaints('pending')" style="margin-right: 10px;">
               Pending
             </button>
-            <button class="filter-btn" onclick="filterComplaints('resolved')">
-              <i class="fas fa-check-circle" style="margin-right: 5px"></i>
+            <button class="btn secondary" onclick="filterComplaints('resolved')">
               Resolved
             </button>
           </div>
@@ -477,31 +440,7 @@
             </p>
           </div>
         </div>
-
-        <!-- Navigation Links -->
-        <div class="card" style="text-align: center; margin-top: 30px">
-          <a
-            href="/"
-            class="btn secondary"
-            style="display: inline-block; margin: 10px"
-          >
-            <i class="fas fa-home"></i> Home
-          </a>
-          <a
-            href="/admin"
-            class="btn secondary"
-            style="display: inline-block; margin: 10px"
-          >
-            <i class="fas fa-user-shield"></i> Admin Panel
-          </a>
-        </div>
       </main>
-
-      <footer>
-        <p>
-          SmartCivic AI © 2026 - Making cities smarter, one complaint at a time
-        </p>
-      </footer>
     </div>
 
     <script>
@@ -573,11 +512,11 @@
           html += `
                     <div style="margin-bottom: 20px;">
                         <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                            <span style="font-weight: 600; color: #2d3436;">${priority} Priority</span>
+                            <span style="font-weight: 600; color: var(--text-color);">${priority} Priority</span>
                             <span style="color: ${color}; font-weight: 700; font-size: 1.1em;">${count}</span>
                         </div>
                         <div class="progress-bar">
-                            <div class="progress-fill" style="width: ${percentage}%; background: linear-gradient(90deg, ${color}, ${priority === "High" ? "#c0392b" : "#d68910"}); animation-delay: ${0.1 + index * 0.2}s;"></div>
+                            <div class="progress-fill" style="width: ${percentage}%; background: ${color};"></div>
                         </div>
                     </div>
                 `;
@@ -627,10 +566,13 @@
         currentFilter = filter;
 
         // Update active button
-        document.querySelectorAll(".filter-btn").forEach((btn) => {
-          btn.classList.remove("active");
+        document.querySelectorAll(".btn").forEach((btn) => {
+          btn.classList.remove("primary");
+          btn.classList.add("secondary");
         });
-        event.target.closest(".filter-btn").classList.add("active");
+        const activeBtn = event.target.closest(".btn");
+        activeBtn.classList.remove("secondary");
+        activeBtn.classList.add("primary");
 
         displayComplaints(allComplaints);
       }

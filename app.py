@@ -32,6 +32,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS complaints (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 text TEXT,
+                phone TEXT,
                 category TEXT NOT NULL,
                 priority TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'Pending',
@@ -41,9 +42,13 @@ def init_db():
             )
         ''')
         
-        # Check if image_path column exists (migration for existing db)
+        # Check if phone column exists (migration)
         cursor.execute("PRAGMA table_info(complaints)")
         columns = [info[1] for info in cursor.fetchall()]
+        if 'phone' not in columns:
+            print("Migrating database: Adding phone column")
+            cursor.execute('ALTER TABLE complaints ADD COLUMN phone TEXT')
+            
         if 'image_path' not in columns:
             print("Migrating database: Adding image_path column")
             cursor.execute('ALTER TABLE complaints ADD COLUMN image_path TEXT')
@@ -177,8 +182,12 @@ def index():
 def submit():
     data = request.get_json()
     text = data.get('text', '')
+    phone = data.get('phone', '')
     image_data = data.get('image')
     
+    if not phone:
+         return jsonify({'error': 'Phone number is mandatory.'}), 400
+         
     if not image_data:
          return jsonify({'error': 'No image provided. Live photo is mandatory.'}), 400
 
@@ -245,8 +254,8 @@ def submit():
     with get_db_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            'INSERT INTO complaints (text, category, priority, status, image_path, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            (text, category, priority, 'Pending', image_path, latitude, longitude)
+            'INSERT INTO complaints (text, phone, category, priority, status, image_path, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            (text, phone, category, priority, 'Pending', image_path, latitude, longitude)
         )
         conn.commit()
         complaint_id = cursor.lastrowid
@@ -287,7 +296,7 @@ def admin():
         
     with get_db_connection() as conn:
         # Fetch all complaints
-        complaints_data = conn.execute('SELECT id, text, category, priority, status, image_path, latitude, longitude FROM complaints').fetchall()
+        complaints_data = conn.execute('SELECT id, text, phone, category, priority, status, image_path, latitude, longitude FROM complaints').fetchall()
         
     # Convert to list of dicts for manipulation
     all_complaints = [dict(row) for row in complaints_data]
