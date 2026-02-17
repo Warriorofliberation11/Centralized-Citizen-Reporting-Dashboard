@@ -160,6 +160,20 @@
         let currentAnalysis = {};
         let stream = null;
 
+        // Get Location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentAnalysis.latitude = position.coords.latitude;
+                    currentAnalysis.longitude = position.coords.longitude;
+                    console.log("Location acquired:", currentAnalysis.latitude, currentAnalysis.longitude);
+                },
+                (error) => {
+                    console.error("Error getting location:", error);
+                }
+            );
+        }
+
         // Initialize Camera
         async function startCamera() {
             try {
@@ -201,7 +215,9 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ 
                         text: text,
-                        image: imageDataUrl 
+                        image: imageDataUrl,
+                        latitude: currentAnalysis.latitude,
+                        longitude: currentAnalysis.longitude
                     }),
                 });
                 const data = await response.json();

@@ -35,7 +35,9 @@ def init_db():
                 category TEXT NOT NULL,
                 priority TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'Pending',
-                image_path TEXT
+                image_path TEXT,
+                latitude REAL,
+                longitude REAL
             )
         ''')
         
@@ -45,6 +47,15 @@ def init_db():
         if 'image_path' not in columns:
             print("Migrating database: Adding image_path column")
             cursor.execute('ALTER TABLE complaints ADD COLUMN image_path TEXT')
+            
+        if 'latitude' not in columns:
+            print("Migrating database: Adding latitude column")
+            cursor.execute('ALTER TABLE complaints ADD COLUMN latitude REAL')
+            
+        if 'longitude' not in columns:
+            print("Migrating database: Adding longitude column")
+            cursor.execute('ALTER TABLE complaints ADD COLUMN longitude REAL')
+
             
         # Check if empty, if so add test data
         cursor.execute('SELECT count(*) FROM complaints')
@@ -79,6 +90,7 @@ def determine_priority(text, category):
         "severe", "blocked", "heavy rain", "flood", "injury", "broken",
         "open", "leak", "burst", "urgent", "emergency", "crash", "collapse"
     ]
+    
     if any(keyword in text_lower for keyword in high_priority_keywords):
         return "High"
     return "Medium"
@@ -161,6 +173,8 @@ def submit():
     image_path = None
     category = "Others"
     priority = "Medium"
+    latitude = data.get('latitude')
+    longitude = data.get('longitude')
     
     try:
         if ',' in image_data:
@@ -219,8 +233,8 @@ def submit():
     with get_db_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            'INSERT INTO complaints (text, category, priority, status, image_path) VALUES (?, ?, ?, ?, ?)',
-            (text, category, priority, 'Pending', image_path)
+            'INSERT INTO complaints (text, category, priority, status, image_path, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            (text, category, priority, 'Pending', image_path, latitude, longitude)
         )
         conn.commit()
         complaint_id = cursor.lastrowid
@@ -261,7 +275,7 @@ def admin():
         
     with get_db_connection() as conn:
         # Ensure image_path is selected
-        complaints = conn.execute('SELECT id, text, category, priority, status, image_path FROM complaints').fetchall()
+        complaints = conn.execute('SELECT id, text, category, priority, status, image_path, latitude, longitude FROM complaints').fetchall()
     return render_template('admin.html', complaints=complaints)
 
 @app.route('/resolve/<int:id>', methods=['POST'])
