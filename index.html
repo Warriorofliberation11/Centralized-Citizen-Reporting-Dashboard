@@ -33,17 +33,32 @@
               -webkit-text-fill-color: transparent;
               background-clip: text;
             ">
-                    <i class="fas fa-bullhorn" style="margin-right: 10px; color: #667eea"></i>
-                    Report an Issue
+                    <i class="fas fa-camera" style="margin-right: 10px; color: #667eea"></i>
+                    Capture Live Photo
                 </h2>
-                <div class="form-group">
-                    <label for="complaintText">📝 Describe the issue in detail:</label>
-                    <textarea id="complaintText" rows="5" style="font-size: 1.05em"
-                        placeholder="E.g., Large pothole on Main Street causing traffic..."></textarea>
+                
+                <!-- Camera Feed Area -->
+                <div class="camera-container" style="position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #000; display: flex; justify-content: center; align-items: center; min-height: 240px; margin-bottom: 20px;">
+                    <video id="video" autoplay playsinline style="width: 100%; height: auto; object-fit: cover;"></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                    <img id="capturedImage" style="width: 100%; display: none; border-radius: 12px;" />
                 </div>
-                <button id="analyzeBtn" class="btn primary" style="position: relative">
-                    <i class="fas fa-magic"></i> Analyze & Submit
-                </button>
+
+                <div class="form-group">
+                    <button id="captureBtn" class="btn primary" style="width: 100%;">
+                        <i class="fas fa-camera"></i> Capture & Analyze
+                    </button>
+                    <button id="retakeBtn" class="btn secondary hidden" style="width: 100%;">
+                        <i class="fas fa-redo"></i> Retake Photo
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label for="complaintText">📝 Add details (Optional):</label>
+                    <textarea id="complaintText" rows="3" style="font-size: 1.05em"
+                        placeholder="E.g., location details or additional context..."></textarea>
+                </div>
+                
                 <div id="loadingSpinner" class="spinner hidden"></div>
             </div>
 
@@ -128,7 +143,8 @@
     </div>
 
     <script>
-        const analyzeBtn = document.getElementById("analyzeBtn");
+        const captureBtn = document.getElementById("captureBtn");
+        const retakeBtn = document.getElementById("retakeBtn");
         const confirmBtn = document.getElementById("confirmBtn");
         const cancelBtn = document.getElementById("cancelBtn");
         const newComplaintBtn = document.getElementById("newComplaintBtn");
@@ -137,100 +153,91 @@
         const complaintText = document.getElementById("complaintText");
         const loadingSpinner = document.getElementById("loadingSpinner");
         const formCard = document.getElementById("formCard");
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const capturedImage = document.getElementById("capturedImage");
 
         let currentAnalysis = {};
+        let stream = null;
 
-        // Add input animation feedback
-        complaintText.addEventListener("focus", function () {
-            formCard.style.boxShadow = "0 16px 48px 0 rgba(31, 38, 135, 0.5)";
-        });
-
-        complaintText.addEventListener("blur", function () {
-            formCard.style.boxShadow = "0 8px 32px 0 rgba(31, 38, 135, 0.4)";
-        });
-
-        analyzeBtn.addEventListener("click", async () => {
-            const text = complaintText.value.trim();
-            if (!text) {
-                alert("Please enter a complaint description.");
-                complaintText.style.animation = "shake 0.4s ease-in-out";
-                setTimeout(() => {
-                    complaintText.style.animation = "";
-                }, 400);
-                return;
-            }
-
-            // UI State: Loading
-            analyzeBtn.classList.add("hidden");
-            loadingSpinner.classList.remove("hidden");
-
+        // Initialize Camera
+        async function startCamera() {
             try {
-                const response = await fetch("/predict", {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                video.srcObject = stream;
+                video.style.display = "block";
+                capturedImage.style.display = "none";
+                captureBtn.classList.remove("hidden");
+                retakeBtn.classList.add("hidden");
+            } catch (err) {
+                console.error("Error accessing camera:", err);
+                alert("Camera access is required. Please allow camera permissions.");
+            }
+        }
+        
+        startCamera();
+
+        captureBtn.addEventListener("click", async () => {
+             // Capture logic
+             canvas.width = video.videoWidth;
+             canvas.height = video.videoHeight;
+             canvas.getContext('2d').drawImage(video, 0, 0);
+             const imageDataUrl = canvas.toDataURL('image/jpeg');
+             
+             // Show frozen image
+             video.style.display = "none";
+             capturedImage.src = imageDataUrl;
+             capturedImage.style.display = "block";
+             
+             // Auto-submit immediately
+             const text = complaintText.value.trim();
+             
+             captureBtn.classList.add("hidden");
+             loadingSpinner.classList.remove("hidden");
+
+             try {
+                const response = await fetch("/submit", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text: text }),
+                    body: JSON.stringify({ 
+                        text: text,
+                        image: imageDataUrl 
+                    }),
                 });
                 const data = await response.json();
 
                 if (data.error) throw new Error(data.error);
 
-                currentAnalysis = {
-                    text: text,
-                    category: data.category,
-                    priority: data.priority,
-                };
-
-                document.getElementById("categoryResult").textContent = data.category;
-                const priorityEl = document.getElementById("priorityResult");
-                priorityEl.textContent = data.priority;
-
-                // Reset classes
-                priorityEl.className = "";
-                if (data.priority === "High")
-                    priorityEl.classList.add("priority-high");
-                if (data.priority === "Medium")
-                    priorityEl.classList.add("priority-medium");
-
-                // Show Result
+                // Show Success
                 formCard.classList.add("hidden");
-                resultArea.classList.remove("hidden");
+                successMessage.classList.remove("hidden");
+                
+                // Optional: Update success message with detected details
+                const successText = document.querySelector("#successMessage p");
+                if(successText && data.category) {
+                   successText.innerHTML = `Complaint Registered!<br><strong>Category:</strong> ${data.category}<br><strong>Priority:</strong> ${data.priority}<br><br>It will be evaluated shortly.`;
+                }
+
             } catch (error) {
-                alert("Error: " + error.message);
-                analyzeBtn.classList.remove("hidden"); // Show button again on error
+                alert("Error submitting complaint: " + error.message);
+                // On error, let them try again
+                captureBtn.classList.remove("hidden");
+                video.style.display = "block";
+                capturedImage.style.display = "none";
             } finally {
                 loadingSpinner.classList.add("hidden");
             }
         });
 
-        confirmBtn.addEventListener("click", async () => {
-            try {
-                const response = await fetch("/submit", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(currentAnalysis),
-                });
-                const data = await response.json();
-
-                if (data.error) throw new Error(data.error);
-
-                resultArea.classList.add("hidden");
-                successMessage.classList.remove("hidden");
-            } catch (error) {
-                alert("Error submitting complaint: " + error.message);
-            }
-        });
-
-        cancelBtn.addEventListener("click", () => {
-            resultArea.classList.add("hidden");
-            formCard.classList.remove("hidden");
-            analyzeBtn.classList.remove("hidden");
-        });
+        // Retake/Cancels not really needed in auto-submit flow as it submits instantly, 
+        // but if we wanted a "Review" step we would keep them. 
+        // User asked for "automatically submit", so manual review is skipped.
 
         newComplaintBtn.addEventListener("click", () => {
             successMessage.classList.add("hidden");
             formCard.classList.remove("hidden");
             complaintText.value = "";
-            analyzeBtn.classList.remove("hidden");
+            startCamera(); // Restart camera for new complaint
         });
     </script>
 </body>

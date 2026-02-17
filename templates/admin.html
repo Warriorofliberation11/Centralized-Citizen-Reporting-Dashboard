@@ -252,6 +252,34 @@
       </div>
     </div>
 
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-icon" style="color: #e74c3c;">
+          <i class="fas fa-trash-alt"></i>
+        </div>
+        <div class="modal-title">Delete Complaint?</div>
+        <div class="modal-message">
+          Are you sure you want to delete this complaint? This action cannot be undone.
+        </div>
+        <div class="modal-buttons">
+          <button
+            class="modal-btn modal-btn-cancel"
+            onclick="closeDeleteModal()"
+          >
+            <i class="fas fa-times"></i> Cancel
+          </button>
+          <button
+            class="modal-btn modal-btn-confirm"
+            style="background: linear-gradient(135deg, #e74c3c, #c0392b);"
+            onclick="confirmDelete()"
+          >
+            <i class="fas fa-trash"></i> Yes, Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div class="container">
       <header>
         <h1
@@ -306,6 +334,7 @@
             <thead>
               <tr>
                 <th>ID</th>
+                <th>Photo</th>
                 <th>Complaint</th>
                 <th>Category</th>
                 <th>Priority</th>
@@ -317,26 +346,48 @@
               {% for c in complaints %}
               <tr id="row-{{ c.id }}">
                 <td>#{{ c.id }}</td>
-                <td>{{ c.text }}</td>
+                <td>
+                  {% if c.image_path %}
+                  <a href="{{ url_for('static', filename=c.image_path) }}" target="_blank">
+                    <img src="{{ url_for('static', filename=c.image_path) }}" alt="Complaint Image" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
+                  </a>
+                  {% else %}
+                  <span style="color: #ccc; font-size: 0.8em;">No Image</span>
+                  {% endif %}
+                </td>
+                <td>{{ c.text }}</td> 
+
                 <td>{{ c.category }}</td>
                 <td class="{{ c.priority|lower }}">{{ c.priority }}</td>
                 <td>
                   <span class="badge {{ c.status|lower }}">{{ c.status }}</span>
                 </td>
                 <td>
-                  {% if c.status == 'Pending' %}
-                  <button
-                    type="button"
-                    class="btn-sm"
-                    onclick="showConfirmModal({{ c.id }}); return false;"
-                  >
-                    <i class="fas fa-check-circle"></i> Mark Resolved
-                  </button>
-                  {% else %}
-                  <span style="color: #2ecc71; font-weight: 600">
-                    <i class="fas fa-check" style="margin-right: 5px"></i>Done
-                  </span>
-                  {% endif %}
+                  <div style="display: flex; gap: 5px;">
+                      {% if c.status == 'Pending' %}
+                      <button
+                        type="button"
+                        class="btn-sm"
+                        onclick="showConfirmModal({{ c.id }}); return false;"
+                        title="Mark Resolved"
+                      >
+                        <i class="fas fa-check-circle"></i>
+                      </button>
+                      {% else %}
+                      <span style="color: #2ecc71; font-weight: 600; padding: 8px 16px; display: inline-block;">
+                        <i class="fas fa-check" style="margin-right: 5px"></i>Done
+                      </span>
+                      {% endif %}
+                      <button
+                        type="button"
+                        class="btn-sm"
+                        style="background: linear-gradient(135deg, #e74c3c, #c0392b);"
+                        onclick="showDeleteModal({{ c.id }}); return false;"
+                        title="Delete"
+                      >
+                        <i class="fas fa-trash"></i>
+                      </button>
+                  </div>
                 </td>
               </tr>
               {% endfor %}
@@ -391,15 +442,24 @@
                 badge.className = "badge resolved";
                 console.log("Badge updated");
               }
-
+              
+              // We need to find the action cell's first button (Resolve) and replace it with "Done"
+              // But keep the delete button.
               const actionCell = row.querySelector("td:last-child");
               if (actionCell) {
-                actionCell.innerHTML =
-                  '<span style="color: #2ecc71; font-weight: 600"><i class="fas fa-check" style="margin-right: 5px;"></i>Done</span>';
-                console.log("Action cell updated");
+                  const div = actionCell.querySelector("div");
+                  if (div) {
+                      const resolveBtn = div.querySelector("button.btn-sm:not([style*='e74c3c'])"); // not red button
+                      if (resolveBtn) {
+                           const doneSpan = document.createElement("span");
+                           doneSpan.style.cssText = "color: #2ecc71; font-weight: 600; padding: 8px 16px; display: inline-block;";
+                           doneSpan.innerHTML = '<i class="fas fa-check" style="margin-right: 5px"></i>Done';
+                           div.replaceChild(doneSpan, resolveBtn);
+                      }
+                  }
               }
             }
-            showSuccessNotification();
+            showSuccessNotification("Complaint marked as resolved!");
           } else {
             console.error("Error in response:", data.error);
             showErrorNotification(
@@ -412,7 +472,49 @@
         }
       }
 
-      function showSuccessNotification() {
+      function showDeleteModal(id) {
+        currentComplaintId = id;
+        document.getElementById("deleteModal").classList.add("show");
+      }
+
+      function closeDeleteModal() {
+        document.getElementById("deleteModal").classList.remove("show");
+        currentComplaintId = null;
+      }
+
+      async function confirmDelete() {
+        if (!currentComplaintId) return;
+
+        const id = currentComplaintId;
+        closeDeleteModal();
+
+        try {
+          console.log("Sending POST request to /delete/" + id);
+          const response = await fetch("/delete/" + id, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            const row = document.getElementById("row-" + id);
+            if (row) {
+              row.style.transition = "all 0.5s ease";
+              row.style.opacity = "0";
+              row.style.transform = "translateX(20px)";
+              setTimeout(() => row.remove(), 500);
+            }
+            showSuccessNotification("Complaint deleted successfully!");
+          } else {
+            showErrorNotification("Error deleting complaint: " + (data.error || "Unknown error"));
+          }
+        } catch (error) {
+          showErrorNotification("Error: " + error.message);
+        }
+      }
+
+      function showSuccessNotification(message) {
         const notification = document.createElement("div");
         notification.style.cssText = `
           position: fixed;
@@ -431,7 +533,7 @@
           gap: 10px;
         `;
         notification.innerHTML =
-          '<i class="fas fa-check-circle"></i> Complaint marked as resolved!';
+          '<i class="fas fa-check-circle"></i> ' + message;
         document.body.appendChild(notification);
 
         setTimeout(() => {
@@ -470,9 +572,13 @@
 
       // Close modal when clicking outside of it
       window.onclick = function (event) {
-        const modal = document.getElementById("confirmModal");
-        if (event.target === modal) {
+        const confirmModal = document.getElementById("confirmModal");
+        const deleteModal = document.getElementById("deleteModal");
+        if (event.target === confirmModal) {
           closeConfirmModal();
+        }
+        if (event.target === deleteModal) {
+          closeDeleteModal();
         }
       };
     </script>

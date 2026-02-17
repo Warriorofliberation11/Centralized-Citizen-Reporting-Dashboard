@@ -137,8 +137,14 @@ dmypy.json
 # Cython debug symbols
 cython_debug/
 
-# Model and Data files (optional, uncomment if you want to exclude them)
-# *.pkl
+# Model and Data files
+*.pkl
+*.bin
+*.h5
+*.onnx
+*.pt
+*.pth
+models/
 # *.csv
 
 # IDEs
