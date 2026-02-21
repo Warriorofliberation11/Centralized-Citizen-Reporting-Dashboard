@@ -26,8 +26,9 @@ UrbanPulseAI/
 ### 1. Install Dependencies
 Ensure you have Python installed. Open your terminal in this folder and run:
 ```bash
-pip install flask pandas scikit-learn
+pip install -r requirements.txt
 ```
+(This installs Flask, Pandas, Scikit-learn, PyTorch, Transformers, Pillow, and Requests)
 
 ### 2. Train the AI Model
 Run the training script to generate `complaint_model.pkl`:
