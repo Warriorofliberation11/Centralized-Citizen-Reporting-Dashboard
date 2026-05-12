@@ -9,7 +9,7 @@ import torch
 from transformers import CLIPProcessor, CLIPModel
 
 app = Flask(__name__)
-app.secret_key = 'civicsense_secret_key_utopia' # Change in production
+app.secret_key = 'civicsense_secret_key_utopia' 
 DB_NAME = "complaints.db"
 UPLOAD_FOLDER = 'static/uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -42,7 +42,6 @@ def init_db():
             )
         ''')
         
-        # Check if phone column exists (migration)
         cursor.execute("PRAGMA table_info(complaints)")
         columns = [info[1] for info in cursor.fetchall()]
         if 'phone' not in columns:
@@ -62,7 +61,6 @@ def init_db():
             cursor.execute('ALTER TABLE complaints ADD COLUMN longitude REAL')
 
             
-        # Check if empty, if so add test data
         cursor.execute('SELECT count(*) FROM complaints')
         if cursor.fetchone()[0] == 0:
             test_complaints = [
@@ -107,67 +105,60 @@ def determine_priority(text, category):
     return "Medium"
 
 def classify_image_with_clip(image_content):
-    """
-    Uses OpenAI CLIP for Zero-Shot Classification.
-    Returns: (Detailed Label, Mapped Category, Confidence Score)
-    """
     if not clip_model or not clip_processor:
-        print("CLIP model not loaded.")
         return None, "Others", 0.0
 
     try:
         image = Image.open(io.BytesIO(image_content))
-        
-        # Define prompts
+
         candidates = [
-            "a photo of a car accident or crash",  # Road Accident
-            "a photo of heavy traffic jam or congestion", # Traffic Jam
-            "a photo of a pothole or broken road", # Potholes
-            "a photo of garbage or trash pile",    # Garbage
-            "a photo of flooded street or water logging", # Water Logging
-            "a photo of a broken streetlight",     # Street Light
-            "a photo of electrical sparks or broken wire", # Electricity
-            "a photo of leaking water pipe",       # Water Supply
-            "a photo of a dirty unsanitary room",  # Sanitation (others)
-            "a selfie or close up of a face",      # Others (Invalid)
-            "a screenshot of a computer screen",   # Others (Invalid)
-            "a random blurred image"               # Others (Invalid)
+            "a clean normal road with no damage",            # No Issue
+            "a photo of a pothole or damaged broken road",   # Potholes
+            "a photo of garbage or trash on street",         # Garbage
+            "a flooded street with water logging",           # Water Logging
+            "a broken or non working street light",          # Street Light
+            "a road accident or vehicle crash",              # Accident
+            "heavy traffic jam on road",                     # Traffic
+            "electric sparks or broken electric wire",       # Electricity
+            "water leaking from pipe on street",             # Water Supply
+            "a random irrelevant image or selfie"            # Others
         ]
-        
-        # Map indices to Categories
+
         index_to_category = {
-            0: "Road Accident",
-            1: "Traffic Jam",
-            2: "Potholes",
-            3: "Garbage",
-            4: "Water Logging",
-            5: "Street Light",
-            6: "Electricity",
-            7: "Water Supply",
-            8: "Sanitation",
-            9: "Others", # Selfie
-            10: "Others", # Screen
-            11: "Others"  # Random
+            0: "No Issue",   
+            1: "Potholes",
+            2: "Garbage",
+            3: "Water Logging",
+            4: "Street Light",
+            5: "Road Accident",
+            6: "Traffic Jam",
+            7: "Electricity",
+            8: "Water Supply",
+            9: "Others"
         }
 
         inputs = clip_processor(text=candidates, images=image, return_tensors="pt", padding=True)
-        
+
         with torch.no_grad():
             outputs = clip_model(**inputs)
-        
-        logits_per_image = outputs.logits_per_image  # this is the image-text similarity score
-        probs = logits_per_image.softmax(dim=1)  # we can take the softmax to get the label probabilities
-        
-        # Get top prediction
+
+        probs = outputs.logits_per_image.softmax(dim=1)
+
         top_prob, top_idx = probs[0].topk(1)
         top_idx = top_idx.item()
         top_prob = top_prob.item()
-        
+
         detected_label = candidates[top_idx]
         category = index_to_category[top_idx]
-        
-        print(f"CLIP Prediction: '{detected_label}' ({category}) with confidence {top_prob:.2f}")
-        
+
+        print(f"CLIP Prediction: {category} ({top_prob:.2f})")
+
+        if top_prob < 0.55:
+            return detected_label, "Others", top_prob
+
+        if category == "No Issue":
+            return detected_label, "Others", top_prob
+
         return detected_label, category, top_prob
 
     except Exception as e:
@@ -203,12 +194,10 @@ def submit():
         
         image_content = base64.b64decode(image_data)
         
-        # 1. Analyze Image with CLIP
         detected_label, clip_category, confidence = classify_image_with_clip(image_content)
         
         print(f"CLIP Result: {detected_label} -> {clip_category} ({confidence:.2f})")
         
-        # 2. Fake/Relevance Check
         if clip_category == "Others":
             return jsonify({
                 'error': f'Invalid Image: The photo does not appear to indicate a civic issue. AI identified: "{detected_label}" ({int(confidence*100)}% confidence).'
@@ -216,12 +205,10 @@ def submit():
             
         category = clip_category
         
-        # 3. Text vs Image Match Check (if text is provided)
         if text and model:
             text_category = model.predict([text])[0]
             print(f"Image Category: {clip_category}, Text Category: {text_category}")
             
-            # Normalize for comparison (handle singular/plural mismatch like Road vs Roads)
             def normalize_cat(c):
                 return c.lower().rstrip('s')
             
@@ -230,16 +217,13 @@ def submit():
                     'error': f'Mismatch: Description says "{text_category}", but AI detected "{clip_category}" (matched "{detected_label}").'
                 }), 400
 
-        # Boost priority based on keywords in detailed label
         if any(danger in detected_label for danger in ['broken', 'flooded', 'accident', 'fire', 'heavy']):
             priority = "High"
             
-        # Determine priority based on text if High
         text_priority = determine_priority(text, category)
         if text_priority == "High":
             priority = "High"
 
-        # Save Image only after validation passes
         filename = f"complaint_{len(text)}_{os.urandom(4).hex()}.jpg"
         save_path = os.path.join(UPLOAD_FOLDER, filename)
         with open(save_path, "wb") as f:
@@ -250,7 +234,6 @@ def submit():
         print(f"Error processing image: {e}")
         return jsonify({'error': 'Image processing failed (CLIP).'}), 500
 
-    # Save to DB
     with get_db_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -260,7 +243,6 @@ def submit():
         conn.commit()
         complaint_id = cursor.lastrowid
         
-        # Get count for logging
         cursor.execute('SELECT count(*) FROM complaints')
         count = cursor.fetchone()[0]
 
@@ -295,23 +277,17 @@ def admin():
         return redirect(url_for('login'))
         
     with get_db_connection() as conn:
-        # Fetch all complaints
         complaints_data = conn.execute('SELECT id, text, phone, category, priority, status, image_path, latitude, longitude FROM complaints').fetchall()
         
-    # Convert to list of dicts for manipulation
     all_complaints = [dict(row) for row in complaints_data]
     
-    # Priority Mapping for Sorting
     priority_map = {"High": 1, "Medium": 2, "Low": 3}
     
-    # Separation
     pending_complaints = [c for c in all_complaints if c['status'] == 'Pending']
     resolved_complaints = [c for c in all_complaints if c['status'] == 'Resolved']
     
-    # Sorting Pending: Priority, then ID (Newest First)
     pending_complaints.sort(key=lambda x: (priority_map.get(x['priority'], 2), -x['id']))
     
-    # Sorting Resolved: ID (Newest First)
     resolved_complaints.sort(key=lambda x: -x['id'])
     
     return render_template('admin.html', pending_complaints=pending_complaints, resolved_complaints=resolved_complaints)
@@ -362,8 +338,6 @@ def stats():
         categories[c['category']] = categories.get(c['category'], 0) + 1
         priorities[c['priority']] = priorities.get(c['priority'], 0) + 1
     
-    # Sort for recent: convert Row items to dicts for sorting if needed, or query with ORDER BY
-    # But to match previous logic exactly (sort by id desc):
     recent = sorted([dict(c) for c in complaints], key=lambda x: x['id'], reverse=True)[:5]
     
     return jsonify({

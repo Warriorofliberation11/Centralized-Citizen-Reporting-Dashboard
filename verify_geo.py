@@ -3,11 +3,9 @@ import base64
 import os
 import sqlite3
 
-# URL of the Flask app
 BASE_URL = 'http://127.0.0.1:5000'
 
-# Create a dummy image
-img_data = b'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' # 1x1 white pixel gif
+img_data = b'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' 
 img_base64 = "data:image/gif;base64," + base64.b64encode(img_data).decode('utf-8')
 
 payload = {
@@ -18,9 +16,6 @@ payload = {
 }
 
 print(f"Submitting complaint to {BASE_URL}/submit...")
-# We can't actually hit the running server if it's not running, but we can test the DB logic directly if the app is not running. 
-# However, the user is likely running the app. 
-# Since I cannot rely on the app running, I will verify the DB schema directly.
 
 print("Verifying Database Schema...")
 if not os.path.exists("complaints.db"):

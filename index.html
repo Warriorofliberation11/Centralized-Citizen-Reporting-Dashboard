@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SmartCivic AI - Citizen Grievance Platform</title>
+    <title>Centralized Citizen Reporting Dashboardp</title>
     <link rel="stylesheet" href="static/style.css" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
 </head>
@@ -12,217 +12,143 @@
 <body>
     <nav class="navbar">
         <a href="/" class="navbar-brand">
-            <i class="fas fa-university"></i> CivicSense AI
+            <i class="fas fa-university"></i> CCRD
         </a>
         <div class="navbar-nav">
-            <a href="/" class="nav-link" style="background-color: rgba(255, 255, 255, 0.1); color: white;">Home</a>
+            <a href="/" class="nav-link">Home</a>
             <a href="/dashboard" class="nav-link">Dashboard</a>
             <a href="/admin" class="nav-link">Admin Login</a>
         </div>
     </nav>
 
     <div class="container">
-        <header style="text-align: center; margin-bottom: 40px; border-bottom: 2px solid #dee2e6; padding-bottom: 20px;">
-            <h1 style="margin-bottom: 0px; color: #003366;">Citizen Grievance Portal</h1>
-            <p style="color: #666; margin-top: 5px;">Official Platform for Reporting Civic Issues</p>
-        </header>
-
         <main>
             <div class="card" id="formCard">
-                <h2>
-                    <i class="fas fa-camera" style="margin-right: 10px;"></i>
-                    Lodge a Complaint
-                </h2>
-                
-                <div class="split-container">
-                    <div class="split-left">
-                        <!-- Camera Feed Area -->
-                        <div class="camera-container" style="position: relative; width: 100%; border-radius: 4px; overflow: hidden; background: #eee; display: flex; justify-content: center; align-items: center; min-height: 240px; margin-bottom: 20px; border: 1px solid #ccc;">
-                            <video id="video" autoplay playsinline style="width: 100%; height: auto; object-fit: cover;"></video>
-                            <canvas id="canvas" style="display: none;"></canvas>
-                            <img id="capturedImage" style="width: 100%; display: none; border-radius: 4px;" />
-                        </div>
+                <h2><i class="fas fa-camera"></i> Lodge a Complaint</h2>
 
-                        <div class="form-group">
-                            <button id="captureBtn" class="btn primary" style="width: 100%;">
-                                <i class="fas fa-camera"></i> Capture Photo & Analyze
-                            </button>
-                            <button id="retakeBtn" class="btn secondary hidden" style="width: 100%;">
-                                <i class="fas fa-redo"></i> Retake Photo
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="split-right">
-                        <div class="form-group">
-                            <label for="phoneNumber">Mobile Number (Mandatory):</label>
-                            <input type="tel" id="phoneNumber" placeholder="Enter your 10-digit mobile number" required>
-                        </div>
-
-                        <div class="form-group" style="flex: 1; display: flex; flex-direction: column; margin-top: 10px;">
-                            <label for="complaintText">Additional Details (Optional):</label>
-                            <textarea id="complaintText" style="flex: 1; min-height: 120px; resize: none;" placeholder="Enter location or specific details..."></textarea>
-                        </div>
-                    </div>
+                <!-- CAMERA AREA -->
+                <div class="camera-container" style="text-align:center;">
+                    <video id="video" autoplay playsinline style="width:100%;"></video>
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <img id="capturedImage" style="width:100%; display:none;" />
                 </div>
-                
-                <div id="loadingSpinner" class="spinner hidden"></div>
-            </div>
 
-            <div id="resultArea" class="card hidden">
-                <h2>
-                    <i class="fas fa-clipboard-list" style="margin-right: 10px;"></i>
-                    Analysis Result
-                </h2>
-                <div style="background-color: #f8f9fa; padding: 20px; border-radius: 4px; border: 1px solid #dee2e6; margin-bottom: 20px;">
-                    <p style="margin: 10px 0;">
-                        <strong>Category:</strong> <span id="categoryResult" style="color: #003366; font-size: 1.1em; font-weight: 600;"></span>
-                    </p>
-                    <p style="margin: 10px 0;">
-                        <strong>Priority:</strong> <span id="priorityResult" style="font-size: 1.1em;"></span>
-                    </p>
-                </div>
-                <div class="form-group" style="display: flex; gap: 10px;">
-                    <button id="confirmBtn" class="btn success" style="flex: 1;">
-                        <i class="fas fa-check"></i> Submit Complaint
-                    </button>
-                    <button id="cancelBtn" class="btn secondary" style="flex: 1;">Cancel</button>
-                </div>
-            </div>
-
-            <div id="successMessage" class="card hidden" style="text-align: center; padding: 40px;">
-                <i class="fas fa-check-circle" style="font-size: 4em; color: #2e7d32; margin-bottom: 20px;"></i>
-                <h3 style="color: #2e7d32; margin-bottom: 10px;">Complaint Successfully Registered</h3>
-                <p style="color: #666; margin-bottom: 20px;">Your reference ID has been generated. Thank you for your contribution.</p>
-                <button id="newComplaintBtn" class="btn primary">
-                    <i class="fas fa-plus"></i> Submit Another
+                <!-- BUTTONS -->
+                <button id="captureBtn" class="btn primary" style="width:100%; margin-top:10px;">
+                    📷 Capture Photo
                 </button>
+
+                <button id="retakeBtn" class="btn secondary hidden" style="width:100%;">
+                    🔄 Retake
+                </button>
+
+                <div style="margin-top:15px;">
+                    <label><b>Or Upload Image:</b></label>
+                    <input type="file" id="fileInput" accept="image/*" style="width:100%;">
+                </div>
+
+                <input type="tel" id="phoneNumber" placeholder="Enter Mobile Number" required style="margin-top:15px; width:100%;">
+                <textarea id="complaintText" placeholder="Enter complaint details..." style="width:100%; margin-top:10px;"></textarea>
+
+                <button id="submitBtn" class="btn success" style="width:100%; margin-top:15px;">
+                    🚀 Submit Complaint
+                </button>
+            </div>
+
+            <div id="successMessage" class="card hidden" style="text-align:center;">
+                <h3>✅ Complaint Submitted Successfully</h3>
+                <button id="newComplaintBtn" class="btn primary">Submit Another</button>
             </div>
         </main>
     </div>
 
-    <script>
-        const captureBtn = document.getElementById("captureBtn");
-        const retakeBtn = document.getElementById("retakeBtn");
-        const confirmBtn = document.getElementById("confirmBtn");
-        const cancelBtn = document.getElementById("cancelBtn");
-        const newComplaintBtn = document.getElementById("newComplaintBtn");
-        const resultArea = document.getElementById("resultArea");
-        const successMessage = document.getElementById("successMessage");
-        const complaintText = document.getElementById("complaintText");
-        const loadingSpinner = document.getElementById("loadingSpinner");
-        const formCard = document.getElementById("formCard");
-        const video = document.getElementById("video");
-        const canvas = document.getElementById("canvas");
-        const capturedImage = document.getElementById("capturedImage");
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const capturedImage = document.getElementById("capturedImage");
+const captureBtn = document.getElementById("captureBtn");
+const submitBtn = document.getElementById("submitBtn");
+const fileInput = document.getElementById("fileInput");
 
-        let currentAnalysis = {};
-        let stream = null;
+let imageDataUrl = null;
 
-        // Get Location
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    currentAnalysis.latitude = position.coords.latitude;
-                    currentAnalysis.longitude = position.coords.longitude;
-                    console.log("Location acquired:", currentAnalysis.latitude, currentAnalysis.longitude);
-                },
-                (error) => {
-                    console.error("Error getting location:", error);
-                }
-            );
-        }
+async function startCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+    } catch (err) {
+        alert("Camera not accessible. You can upload image instead.");
+    }
+}
+startCamera();
 
-        // Initialize Camera
-        async function startCamera() {
-            try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-                video.srcObject = stream;
-                video.style.display = "block";
-                capturedImage.style.display = "none";
-                captureBtn.classList.remove("hidden");
-                retakeBtn.classList.add("hidden");
-            } catch (err) {
-                console.error("Error accessing camera:", err);
-                alert("Camera access is required. Please allow camera permissions.");
-            }
-        }
-        
-        startCamera();
+captureBtn.addEventListener("click", () => {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    imageDataUrl = canvas.toDataURL("image/jpeg");
 
-        captureBtn.addEventListener("click", async () => {
-             // Capture logic
-             canvas.width = video.videoWidth;
-             canvas.height = video.videoHeight;
-             canvas.getContext('2d').drawImage(video, 0, 0);
-             const imageDataUrl = canvas.toDataURL('image/jpeg');
-             
-             // Show frozen image
-             video.style.display = "none";
-             capturedImage.src = imageDataUrl;
-             capturedImage.style.display = "block";
-             
-             // Auto-submit immediately
-             const text = complaintText.value.trim();
-             const phone = document.getElementById("phoneNumber").value.trim();
-             
-             if (!phone) {
-                 alert("Phone number is required to submit a complaint.");
-                 startCamera(); // Reset camera view
-                 return;
-             }
-             
-             captureBtn.classList.add("hidden");
-             loadingSpinner.classList.remove("hidden");
+    video.style.display = "none";
+    capturedImage.src = imageDataUrl;
+    capturedImage.style.display = "block";
+});
 
-             try {
-                const response = await fetch("/submit", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ 
-                        text: text,
-                        phone: phone,
-                        image: imageDataUrl,
-                        latitude: currentAnalysis.latitude,
-                        longitude: currentAnalysis.longitude
-                    }),
-                });
-                const data = await response.json();
+fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
 
-                if (data.error) throw new Error(data.error);
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        imageDataUrl = e.target.result;
 
-                // Show Success
-                formCard.classList.add("hidden");
-                successMessage.classList.remove("hidden");
-                
-                // Optional: Update success message with detected details
-                const successText = document.querySelector("#successMessage p");
-                if(successText && data.category) {
-                   successText.innerHTML = `Complaint Registered!<br><strong>Category:</strong> ${data.category}<br><strong>Priority:</strong> ${data.priority}<br><br>It will be evaluated shortly.`;
-                }
+        video.style.display = "none";
+        capturedImage.src = imageDataUrl;
+        capturedImage.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+});
 
-            } catch (error) {
-                alert("Error submitting complaint: " + error.message);
-                // On error, let them try again
-                captureBtn.classList.remove("hidden");
-                video.style.display = "block";
-                capturedImage.style.display = "none";
-            } finally {
-                loadingSpinner.classList.add("hidden");
-            }
+submitBtn.addEventListener("click", async () => {
+    const phone = document.getElementById("phoneNumber").value.trim();
+    const text = document.getElementById("complaintText").value.trim();
+
+    if (!phone) {
+        alert("Phone number required");
+        return;
+    }
+
+    if (!imageDataUrl) {
+        alert("Please capture or upload an image");
+        return;
+    }
+
+    try {
+        const res = await fetch("/submit", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                text: text,
+                phone: phone,
+                image: imageDataUrl
+            })
         });
 
-        // Retake/Cancels not really needed in auto-submit flow as it submits instantly, 
-        // but if we wanted a "Review" step we would keep them. 
-        // User asked for "automatically submit", so manual review is skipped.
+        const data = await res.json();
 
-        newComplaintBtn.addEventListener("click", () => {
-            successMessage.classList.add("hidden");
-            formCard.classList.remove("hidden");
-            complaintText.value = "";
-            startCamera(); // Restart camera for new complaint
-        });
-    </script>
+        if (data.error) throw new Error(data.error);
+
+        document.getElementById("formCard").classList.add("hidden");
+        document.getElementById("successMessage").classList.remove("hidden");
+
+    } catch (err) {
+        alert("Error: " + err.message);
+    }
+});
+
+document.getElementById("newComplaintBtn").addEventListener("click", () => {
+    location.reload();
+});
+</script>
+
 </body>
-
 </html>

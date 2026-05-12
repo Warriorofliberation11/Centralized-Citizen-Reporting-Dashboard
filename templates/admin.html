@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SmartCivic AI - Admin Dashboard</title>
+    <title>Centralized Citizen Reporting Dashboard</title>
     <link
       rel="stylesheet"
       href="{{ url_for('static', filename='style.css') }}"
@@ -27,7 +27,6 @@
   </head>
 
   <body>
-    <!-- Confirmation Modal -->
     <div id="confirmModal" class="modal">
       <div class="modal-content">
         <h3 class="modal-title"><i class="fas fa-check-circle"></i> Mark as Resolved?</h3>
@@ -49,7 +48,6 @@
       </div>
     </div>
 
-    <!-- Delete Confirmation Modal -->
     <div id="deleteModal" class="modal">
       <div class="modal-content">
         <h3 class="modal-title" style="color: #d32f2f;"><i class="fas fa-trash-alt"></i> Delete Complaint?</h3>
@@ -72,7 +70,6 @@
       </div>
     </div>
 
-    <!-- Map Modal -->
     <div id="mapModal" class="modal">
       <div class="modal-content" style="max-width: 800px; width: 90%;">
         <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
@@ -96,7 +93,7 @@
 
     <nav class="navbar">
         <a href="/" class="navbar-brand">
-            <i class="fas fa-university"></i> CivicSense AI <span style="font-weight: 300; opacity: 0.8; font-size: 0.8em; margin-left: 5px;">| Admin</span>
+            <i class="fas fa-university"></i> CCRD <span style="font-weight: 300; opacity: 0.8; font-size: 0.8em; margin-left: 5px;">| Admin</span>
         </a>
         <div class="navbar-nav">
             <a href="/" class="nav-link">Home</a>
@@ -113,7 +110,6 @@
         </div>
       </div>
 
-      <!-- Summary Cards -->
       <div class="summary-cards">
         <div class="summary-card pending">
             <div class="summary-icon">
@@ -135,8 +131,6 @@
         </div>
       </div>
 
-
-      <!-- Pending Issues Section -->
       <div class="section-header" style="border-color: #ed6c02;">
         <h3 style="color: #ed6c02;">
             <i class="fas fa-clock"></i> Pending Attention
@@ -232,7 +226,6 @@
       </div>
 
 
-      <!-- Resolved Issues Section -->
       <div class="section-header" style="border-color: #2e7d32; margin-top: 60px;">
         <h3 style="color: #2e7d32;">
             <i class="fas fa-history"></i> Resolution History
@@ -343,7 +336,6 @@
           const data = await response.json();
 
           if (data.success) {
-             // Reload page to reflect changes cleanly or update DOM
              window.location.reload(); 
           } else {
             alert("Error: " + (data.error || "Unknown error"));
@@ -388,7 +380,6 @@
         }
       }
       
-      // Close modal when clicking outside of it
       window.onclick = function (event) {
         const confirmModal = document.getElementById("confirmModal");
         const deleteModal = document.getElementById("deleteModal");
@@ -460,28 +451,10 @@
         }, 4000);
       }
 
-      // Close modal when clicking outside of it
-      window.onclick = function (event) {
-        const confirmModal = document.getElementById("confirmModal");
-        const deleteModal = document.getElementById("deleteModal");
-        const mapModal = document.getElementById("mapModal");
-        if (event.target === confirmModal) {
-          closeConfirmModal();
-        }
-        if (event.target === deleteModal) {
-          closeDeleteModal();
-        }
-        if (event.target === mapModal) {
-          closeMapModal();
-        }
-      };
-
-      // Map Logic
       let map = null;
       let marker = null;
 
       function showMap(lat, lng) {
-        // Fallback if Leaflet isn't loaded
         if (typeof L === 'undefined') {
             if (confirm("Map library not loaded by browser. Open in Google Maps instead?")) {
                 window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, '_blank');
@@ -492,7 +465,6 @@
         const modal = document.getElementById("mapModal");
         modal.classList.add("show");
         
-        // Initialize map if not already done
         if (!map) {
             map = L.map('map').setView([lat, lng], 15);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -502,18 +474,14 @@
             map.setView([lat, lng], 15);
         }
         
-        // Update marker
         if (marker) {
             map.removeLayer(marker);
         }
         marker = L.marker([lat, lng]).addTo(map);
         
-        // Update Google Maps Link
         const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
         document.getElementById("googleMapsLink").href = googleMapsUrl;
         
-        // Leaflet needs to know the container size changed
-        // Trigger both immediately and after a delay to ensure it catches the transition
         map.invalidateSize();
         setTimeout(() => {
             map.invalidateSize();

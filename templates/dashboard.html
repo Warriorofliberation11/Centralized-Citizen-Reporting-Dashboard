@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SmartCivic AI - Complaints Dashboard</title>
+    <title>CCRD</title>
     <link
       rel="stylesheet"
       href="{{ url_for('static', filename='style.css') }}"
@@ -348,7 +348,7 @@
   <body>
     <nav class="navbar">
         <a href="/" class="navbar-brand">
-            <i class="fas fa-university"></i> CivicSense AI
+            <i class="fas fa-university"></i> CCRD
         </a>
         <div class="navbar-nav">
             <a href="/" class="nav-link">Home</a>
@@ -367,7 +367,7 @@
       </header>
 
       <main>
-        <!-- Statistics Cards -->
+
         <div class="stats-grid">
           <div class="stat-card total">
             <div class="stat-icon"><i class="fas fa-chart-pie"></i></div>
@@ -386,9 +386,9 @@
           </div>
         </div>
 
-        <!-- Charts -->
+
         <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px;">
-          <!-- Categories Chart -->
+
           <div class="chart-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #dee2e6; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
             <div class="chart-title" style="margin-bottom: 15px; font-weight: 600; color: #003366;">
               <i class="fas fa-tags" style="margin-right: 8px;"></i>
@@ -401,7 +401,6 @@
             </ul>
           </div>
 
-          <!-- Priorities Chart -->
           <div class="chart-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #dee2e6; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
             <div class="chart-title" style="margin-bottom: 15px; font-weight: 600; color: #003366;">
               <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
@@ -415,7 +414,6 @@
           </div>
         </div>
 
-        <!-- Recent Complaints -->
         <div class="card">
           <h2>
             <i class="fas fa-clock" style="margin-right: 8px;"></i>
@@ -452,21 +450,16 @@
           const response = await fetch("/stats");
           const data = await response.json();
 
-          // Update stat cards
           document.getElementById("totalCount").textContent = data.total;
           document.getElementById("pendingCount").textContent = data.pending;
           document.getElementById("resolvedCount").textContent = data.resolved;
 
-          // Store complaints for filtering
           allComplaints = data.recent;
 
-          // Update categories
           updateCategories(data.categories, data.total);
 
-          // Update priorities
           updatePriorities(data.priorities);
 
-          // Display complaints
           displayComplaints(allComplaints);
         } catch (error) {
           console.error("Error loading stats:", error);
@@ -565,7 +558,6 @@
       function filterComplaints(filter) {
         currentFilter = filter;
 
-        // Update active button
         document.querySelectorAll(".btn").forEach((btn) => {
           btn.classList.remove("primary");
           btn.classList.add("secondary");
@@ -577,7 +569,6 @@
         displayComplaints(allComplaints);
       }
 
-      // Auto-refresh every 5 seconds
       loadStats();
       setInterval(loadStats, 5000);
     </script>

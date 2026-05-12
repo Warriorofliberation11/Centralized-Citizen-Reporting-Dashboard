@@ -1,7 +1,0 @@
-flask
-pandas
-pillow
-scikit-learn
-torch
-transformers
-requests

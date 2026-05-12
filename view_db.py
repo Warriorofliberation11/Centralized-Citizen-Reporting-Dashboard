@@ -8,13 +8,11 @@ def view_data():
         conn = sqlite3.connect(DB_NAME)
         print(f"\nConnected to {DB_NAME}\n")
         
-        # Get all tables
         cursor = conn.cursor()
         cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
         tables = cursor.fetchall()
         print("Tables:", [t[0] for t in tables])
         
-        # Show complaints data
         print("\n--- Complaints Data ---")
         df = pd.read_sql_query("SELECT * FROM complaints", conn)
         if df.empty:
